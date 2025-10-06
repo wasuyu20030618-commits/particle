@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>柔らかく舞う・キラキラ・カラフル・パーティクル</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="particleCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    });
+
+    let mouse = {
+        x: null,
+        y: null
+    };
+    let isMoving = false;
+    let moveTimer;
+
+    window.addEventListener('mousemove', (event) => {
+        mouse.x = event.x;
+        mouse.y = event.y;
+
+        isMoving = true;
+        clearTimeout(moveTimer);
+        moveTimer = setTimeout(() => {
+            isMoving = false;
+        }, 50);
+    });
+
+    class Particle {
+        constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            
+            this.size = Math.random() * 2 + 1; 
+
+            // ★調整１：初期速度を弱め、飛び散る範囲を狭める★
+            // 速度の強さを 1.0 から 2.5 程度の範囲に大幅に減らす
+            const velocityStrength = Math.random() * 1.5 + 1.0; 
+            const angle = Math.random() * Math.PI * 2; 
+
+            this.vx = Math.cos(angle) * velocityStrength;
+            this.vy = Math.sin(angle) * velocityStrength;
+
+            this.opacity = 1;
+            // 寿命をさらに延ばし、より長く、ゆっくりと消えるようにする (120〜150フレーム)
+            this.life = Math.random() * 30 + 120;
+            this.initialLife = this.life;
+
+            const hue = Math.random() * 360;
+            this.color = `hsl(${hue}, 70%, 75%)`; 
+        }
+
+        draw() {
+            ctx.save();
+
+            ctx.globalAlpha = this.opacity;
+            ctx.fillStyle = this.color;
+
+            // ぼかしの強さをサイズよりわずかに小さくし、粒感を保ちつつ輝きを出す
+            ctx.shadowBlur = this.size * 0.5;
+            ctx.shadowColor = this.color;
+
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+
+            // ★調整２：摩擦をさらに弱め、「ふわふわ感」を出す★
+            // 0.97 -> 0.985 にすることで、非常にゆっくりと減速し、浮遊しているような動きに
+            this.vx *= 0.985; 
+            this.vy *= 0.985; 
+
+            this.life--;
+            this.opacity = this.life / this.initialLife;
+            
+            this.draw();
+        }
+    }
+
+    let particlesArray = [];
+    const TRAIL_DENSITY = 4;
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        // 残像効果を少し濃くして、柔らかい軌跡を強調
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.12)'; // 0.09 -> 0.12
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (isMoving) {
+            for (let i = 0; i < TRAIL_DENSITY; i++) {
+                // 生成位置のズレをさらに狭め、マウスにほぼ集中させる
+                const spawnX = mouse.x + (Math.random() - 0.5) * 2; // 6 -> 2
+                const spawnY = mouse.y + (Math.random() - 0.5) * 2;
+                particlesArray.push(new Particle(spawnX, spawnY));
+            }
+        }
+
+        for (let i = 0; i < particlesArray.length; i++) {
+            particlesArray[i].update();
+
+            if (particlesArray[i].life <= 0) {
+                particlesArray.splice(i, 1);
+                i--;
+            }
+        }
+    }
+
+    animate();
+
+</script>
+</body>
+</html>
